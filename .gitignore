@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+server/data/
+
+# Node
+node_modules/
+desktop/dist/
+desktop/out/
+
+# Android / Gradle
+android/.gradle/
+android/.idea/
+android/local.properties
+android/**/build/
+android/build/
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+.vscode/
+*.log
+
+# 测试缓存
+.pytest_cache/
+
+# 本地环境与内部笔记
+.env
+server/.env
+.workbuddy-ai/
+2027-01-01.md
