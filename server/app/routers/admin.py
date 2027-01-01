@@ -159,8 +159,9 @@ def delete_user(user_id: str, request: Request, admin: sqlite3.Row = Depends(req
     for d in conn.execute("SELECT * FROM devices WHERE user_id = ? AND status = 'active'", (user_id,)).fetchall():
         try:
             services.revoke_device(conn, d)
-        except ServiceError:
-            pass
+        except ServiceError as exc:
+            # 网关移除失败时必须中止删除：否则数据库删除用户后对等端仍留在 wg0 中继续可连
+            raise HTTPException(status_code=exc.status_code, detail=f"网关移除节点失败，已取消删除该用户：{exc.message}")
     conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
     audit(conn, admin["email"], "admin.user_delete", target=user_id, detail=row["email"], ip=client_ip(request))
     return {"ok": True}

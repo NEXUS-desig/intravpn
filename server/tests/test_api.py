@@ -223,3 +223,34 @@ def test_overview_online_window_uses_settings(client, admin_headers):
         assert all(not d["online"] for d in ov["top_devices"] if d["id"] == dev["id"])
     finally:
         settings.online_window_seconds = old_window
+
+
+def test_delete_user_aborts_when_gateway_removal_fails(client, admin_headers):
+    from app import wg
+    from app.wg import MockDriver
+
+    class FailingRemoveDriver(MockDriver):
+        def remove_peer(self, public_key: str) -> None:
+            raise RuntimeError("wg remove simulated failure")
+
+    email = f"g{secrets.token_hex(3)}@example.com"
+    h = auth(register(client, email).json()["token"])
+    dev = client.post("/api/v1/devices", headers=h, json={"name": "pc", "platform": "linux", "public_key": pubkey()}).json()["device"]
+    uid = client.get("/api/v1/auth/me", headers=h).json()["user"]["id"]
+
+    wg.set_driver(FailingRemoveDriver())
+    try:
+        r = client.delete(f"/api/v1/admin/users/{uid}", headers=admin_headers)
+        assert r.status_code == 502, r.text
+        # 用户和设备都还在（事务回滚），没有产生孤儿 peer
+        assert client.get("/api/v1/auth/me", headers=h).status_code == 200
+        items = client.get(f"/api/v1/admin/devices", headers=admin_headers).json()["items"]
+        assert any(d["id"] == dev["id"] for d in items)
+    finally:
+        wg.set_driver(None)
+
+    # 网关恢复后删除成功，设备一并吊销
+    r = client.delete(f"/api/v1/admin/users/{uid}", headers=admin_headers)
+    assert r.status_code == 200, r.text
+    items = client.get(f"/api/v1/admin/devices", headers=admin_headers).json()["items"]
+    assert all(d["id"] != dev["id"] for d in items)

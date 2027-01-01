@@ -285,7 +285,7 @@ npm run dist:linux    # Linux：AppImage + deb
 ## 7. 测试
 
 ```bash
-cd server && python -m pytest tests -q          # 8 passed
+cd server && python -m pytest tests -q          # 9 passed
 cd desktop && node --test test/wireguard.test.js  # 4 passed
 ```
 

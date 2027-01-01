@@ -1,6 +1,8 @@
 package com.intravpn.app
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
@@ -46,6 +48,9 @@ class MainActivity : AppCompatActivity() {
     private var currentDeviceId: String = ""
     private var pendingConfig: String? = null
     private var connecting = false
+
+    // Android 13+ 需要运行时授权才能在通知栏显示前台服务（VPN 连接）通知
+    private val notificationPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     private val vpnPermissionLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val conf = pendingConfig
@@ -101,6 +106,12 @@ class MainActivity : AppCompatActivity() {
         tvAbout.text = "IntraVPN 1.0.0 · WireGuard 隧道 · ${Build.MANUFACTURER} ${Build.MODEL}"
         switchFull.isChecked = Session.fullTunnel
         updateUi()
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
 
         // 订阅隧道状态
         lifecycleScope.launch {
