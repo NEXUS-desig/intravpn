@@ -202,3 +202,24 @@ def test_server_update_and_validation(client, admin_headers):
 
     bad = dict(body, public_key="bad")
     assert client.put("/api/v1/admin/server", headers=admin_headers, json=bad).status_code == 400
+
+
+def test_overview_online_window_uses_settings(client, admin_headers):
+    from app.config import settings
+    email = f"w{secrets.token_hex(3)}@example.com"
+    h = auth(register(client, email).json()["token"])
+    dev = client.post("/api/v1/devices", headers=h, json={"name": "win", "platform": "windows", "public_key": pubkey()}).json()["device"]
+    client.post(f"/api/v1/devices/{dev['id']}/heartbeat", headers=h, json={"rx": 1, "tx": 1})
+    old_window = settings.online_window_seconds
+    try:
+        settings.online_window_seconds = 3600
+        assert client.get("/api/v1/devices", headers=h).json()["items"][0]["online"] is True
+        ov = client.get("/api/v1/admin/overview", headers=admin_headers).json()
+        assert any(d["id"] == dev["id"] and d["online"] is True for d in ov["top_devices"])
+        # 窗口设为 0：设备列表与概览必须都判定为离线
+        settings.online_window_seconds = 0
+        assert client.get("/api/v1/devices", headers=h).json()["items"][0]["online"] is False
+        ov = client.get("/api/v1/admin/overview", headers=admin_headers).json()
+        assert all(not d["online"] for d in ov["top_devices"] if d["id"] == dev["id"])
+    finally:
+        settings.online_window_seconds = old_window

@@ -163,7 +163,8 @@ class MainActivity : AppCompatActivity() {
             updateUi()
         } catch (e: Exception) {
             if (!silent) toast(e.message ?: "加载设备失败")
-            if ((e.message ?: "").contains("登录已失效")) {
+            val unauthorized = (e as? ApiException)?.status == 401 || (e.message ?: "").contains("登录已失效")
+            if (unauthorized) {
                 Session.logout()
                 goLogin()
             }

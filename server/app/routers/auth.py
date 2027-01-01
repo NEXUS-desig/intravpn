@@ -64,7 +64,13 @@ def _consume_invite(conn: sqlite3.Connection, code: str) -> None:
             raise HTTPException(status_code=400, detail="邀请码已过期")
     if row["used_count"] >= row["max_uses"]:
         raise HTTPException(status_code=400, detail="邀请码已被用完")
-    conn.execute("UPDATE invite_codes SET used_count = used_count + 1 WHERE code = ?", (code,))
+    # 条件更新保证并发注册时不会超过 max_uses
+    cur = conn.execute(
+        "UPDATE invite_codes SET used_count = used_count + 1 WHERE code = ? AND disabled = 0 AND used_count < max_uses",
+        (code,),
+    )
+    if cur.rowcount != 1:
+        raise HTTPException(status_code=400, detail="邀请码已被用完")
 
 
 @router.post("/register")

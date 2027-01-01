@@ -8,7 +8,7 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
-class ApiException(message: String) : Exception(message)
+class ApiException(message: String, val status: Int = 0) : Exception(message)
 
 /** 极简 HTTP 客户端：基于 HttpURLConnection + org.json，避免引入额外网络库。 */
 object ApiClient {
@@ -44,7 +44,7 @@ object ApiClient {
                         code == 401 -> "登录已失效，请重新登录"
                         else -> "请求失败（$code）"
                     }
-                    throw ApiException(msg)
+                    throw ApiException(msg, code)
                 }
                 json
             } catch (e: ApiException) {

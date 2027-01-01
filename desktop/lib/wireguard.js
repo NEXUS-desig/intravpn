@@ -78,8 +78,12 @@ function runElevated(cmd, args, opts = {}) {
   const input = opts.input;
   if (process.platform === 'win32') {
     const quote = (s) => `'${String(s).replace(/'/g, "''")}'`;
-    const argList = args.map(quote).join(',');
-    const script = `$p = Start-Process -FilePath ${quote(cmd)} -ArgumentList @(${argList}) -Verb RunAs -Wait -PassThru; exit $p.ExitCode`;
+    // 含空格的参数（如用户名带空格的配置路径）需要带双引号，Start-Process 才会把它当作单个参数传递
+    const argLine = args.map((a) => {
+      const s = String(a);
+      return /[\s"]/.test(s) ? `"${s.replace(/"/g, '\\"')}"` : s;
+    }).join(' ');
+    const script = `$p = Start-Process -FilePath ${quote(cmd)} -ArgumentList ${quote(argLine)} -Verb RunAs -Wait -PassThru; exit $p.ExitCode`;
     const res = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script], {
       encoding: 'utf8', timeout,
     });

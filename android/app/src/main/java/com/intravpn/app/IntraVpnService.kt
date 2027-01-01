@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.net.VpnService
 import android.os.Build
 import androidx.core.app.NotificationCompat
@@ -47,7 +48,7 @@ class IntraVpnService : VpnService(), Tunnel {
                     stopSelf()
                     return START_NOT_STICKY
                 }
-                startForeground(NOTIF_ID, buildNotification("正在连接内网…"))
+                startForegroundCompat(buildNotification("正在连接内网…"))
                 thread(name = "vpn-connect") {
                     try {
                         val config = Config.parse(BufferedReader(StringReader(text)))
@@ -89,6 +90,15 @@ class IntraVpnService : VpnService(), Tunnel {
             stopSelf()
         }
         super.onRevoke()
+    }
+
+    /** Android 14+ 要求显式声明前台服务类型（manifest 中为 specialUse），低版本沿用两参调用。 */
+    private fun startForegroundCompat(notification: Notification) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(NOTIF_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        } else {
+            startForeground(NOTIF_ID, notification)
+        }
     }
 
     private fun createChannel() {

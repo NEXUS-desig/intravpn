@@ -221,11 +221,15 @@ npm run dist:linux    # Linux：AppImage + deb
 
 ### 4.5 Android 客户端
 
-1. 用 Android Studio（推荐 Ladybug 及以上，JDK 17）打开 `android/` 目录，等待 Gradle 同步（首次会下载 AGP 8.4.2 / Kotlin 1.9.24 / WireGuard tunnel 库）；
+1. 用 Android Studio（推荐 Ladybug 及以上，JDK 17）打开 `android/` 目录，等待 Gradle 同步（首次会下载 AGP 8.4.2 / Kotlin 1.9.24 / WireGuard tunnel 库）；也可以直接命令行构建（已带 Gradle 8.7 Wrapper，需设置 `ANDROID_HOME` 或 `android/local.properties` 的 `sdk.dir`）：
+
+   ```bash
+   cd android && ./gradlew assembleDebug        # 产物：app/build/outputs/apk/debug/app-debug.apk
+   ```
 2. 直接 Run 到真机或模拟器；模拟器访问本机后端时服务器地址用默认的 `http://10.0.2.2:8000`，真机改为电脑局域网 IP；
 3. 首次连接会弹出系统「VPN 连接请求」授权框，允许后由 `GoBackend`（wireguard-go）建立隧道，状态栏出现 VPN 钥匙图标。
 
-说明：`android/` 目录是完整可导入的 Gradle 工程源码，但**本机没有 Android SDK / 模拟器，未做编译验证**，首次构建如遇依赖版本问题请在 Android Studio 中按提示调整；生产环境请把服务器地址改为 HTTPS（清单里为方便本地调试开启了 `usesCleartextTraffic`）。
+说明：`android/` 目录是完整可导入的 Gradle 工程，含 Gradle 8.7 Wrapper，已通过 `./gradlew assembleDebug` 实际编译出 debug APK（未在真机/模拟器上安装运行）；生产环境请把服务器地址改为 HTTPS（清单里为方便本地调试开启了 `usesCleartextTraffic`）。
 
 ## 5. 目录结构
 
@@ -281,7 +285,7 @@ npm run dist:linux    # Linux：AppImage + deb
 ## 7. 测试
 
 ```bash
-cd server && python -m pytest tests -q          # 7 passed
+cd server && python -m pytest tests -q          # 8 passed
 cd desktop && node --test test/wireguard.test.js  # 4 passed
 ```
 

@@ -577,10 +577,10 @@
         const res = await api.selectDevice(id);
         if (!res.ok) toast(errText(res), true);
       } else if (act === 'copy') {
-        const res = await api.copyConfig();
+        const res = await api.copyConfig({ id });
         toast(res.ok ? t('devices.copiedToast') : errText(res), !res.ok);
       } else if (act === 'export') {
-        const res = await api.exportConfig();
+        const res = await api.exportConfig({ id });
         if (res.ok && res.path) toast(t('devices.exportedToast', { path: res.path }));
         else if (res.ok) { /* 用户取消 */ } else toast(errText(res), true);
       } else if (act === 'remove') {

@@ -22,7 +22,7 @@ const TRAY_I18N = {
 
 app.setName('IntraVPN');
 if (!app.requestSingleInstanceLock()) {
-  app.quit();
+  app.exit(0);
 }
 
 let store;
@@ -129,12 +129,15 @@ async function api(p, opts = {}) {
   }
   let data = null;
   try { data = await res.json(); } catch (_) { /* ignore */ }
-  if (res.status === 401 && !opts.noAuthRedirect) {
-    store.remove('token');
-  }
   if (!res.ok) {
     let msg = (data && data.detail) || `Request failed (${res.status})`;
     if (Array.isArray(msg)) msg = msg.map((m) => m.msg || JSON.stringify(m)).join('; ');
+    if (res.status === 401 && !opts.noAuthRedirect) {
+      store.remove('token');
+      const err = new Error(msg);
+      err.code = 'err.sessionExpired';
+      throw err;
+    }
     throw new Error(msg);
   }
   return data;
@@ -302,6 +305,7 @@ async function doRegister({ serverUrl, email, password, name, inviteCode }) {
   store.set('user', data.user);
   log('info', 'auth.registered', { email: data.user.email }, 'Registered and signed in as {email}');
   devices = [];
+  await refreshDevices(true);
   push();
   return { user: data.user };
 }
@@ -438,8 +442,17 @@ async function doDisconnect() {
   return {};
 }
 
-async function copyConfig() {
-  const device = currentDevice();
+function deviceForConfig(id) {
+  if (id) {
+    const d = devices.find((x) => x.id === id);
+    if (!d) throw appErr('err.deviceNotFound', 'Device not found');
+    return d;
+  }
+  return currentDevice();
+}
+
+async function copyConfig({ id } = {}) {
+  const device = deviceForConfig(id);
   if (!device) throw appErr('err.noDevice', 'No device bound yet. Bind this computer on the Devices page first.');
   const { conf } = await buildConfFor(device);
   clipboard.writeText(conf);
@@ -447,8 +460,8 @@ async function copyConfig() {
   return {};
 }
 
-async function exportConfig() {
-  const device = currentDevice();
+async function exportConfig({ id } = {}) {
+  const device = deviceForConfig(id);
   if (!device) throw appErr('err.noDevice', 'No device bound yet. Bind this computer on the Devices page first.');
   const { conf } = await buildConfFor(device);
   const safeName = String(device.name).replace(/[\\/:*?"<>|]/g, '_');

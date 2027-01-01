@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from .. import services, wg
+from ..config import settings
 from ..db import audit, db_dep, get_setting, new_id, set_setting, utcnow
 from ..deps import client_ip, require_admin
 from ..security import hash_password
@@ -39,7 +40,7 @@ def overview(admin: sqlite3.Row = Depends(require_admin), conn: sqlite3.Connecti
     for d in devices:
         p = peers.get(d["public_key"], {})
         last = int(p.get("latest_handshake", 0) or 0)
-        is_online = bool(last and now - last < 180)
+        is_online = bool(last and now - last < settings.online_window_seconds)
         online += 1 if is_online else 0
         rx += int(p.get("rx", 0) or 0)
         tx += int(p.get("tx", 0) or 0)
